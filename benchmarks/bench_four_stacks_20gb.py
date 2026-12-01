@@ -187,14 +187,16 @@ def percentile(sorted_vals: list[float], p: float) -> float:
     return sorted_vals[lo] * (1.0 - frac) + sorted_vals[hi] * frac
 
 
-def generate_random_offsets(file_size: int, read_size: int, count: int) -> list[int]:
+def generate_random_offsets(
+    file_size: int, read_size: int, count: int, seed_offset: int = 0
+) -> list[int]:
     """Deterministic SplitMix64 4 MiB-aligned offsets matching `bench_live_readahead.rs`."""
     align = 4 * 1024 * 1024
     slots = max(1, (file_size - read_size) // align)
-    state = 0x9E37_79B9_7F4A_7C15
+    mask = (1 << 64) - 1
+    state = (0x9E37_79B9_7F4A_7C15 + seed_offset * 0xBF58_476D_1CE4_E5B9) & mask
     used: set[int] = set()
     offsets: list[int] = []
-    mask = (1 << 64) - 1
     while len(offsets) < count:
         state = (state + 0x9E37_79B9_7F4A_7C15) & mask
         z = state
@@ -413,6 +415,189 @@ def run_part2_random_read(
         f"{res['mb_s']} MB/s ({res['mib_s']} MiB/s) | "
         f"CPU={resources['avg_cpu_pct']}% ({resources['avg_cpu_cores']}c), "
         f"RSS={resources['avg_rss_mib']}/{resources['peak_rss_mib']} MiB",
+        flush=True,
+    )
+    return res
+
+
+def _rand_worker_fn(
+    scenario: str,
+    shard_path: str,
+    uds_sock: str,
+    read_size: int,
+    num_reads: int,
+    worker_idx: int,
+    barrier: Any,
+) -> tuple[int, float, list[float]]:
+    f = None
+    try:
+        fs = make_fs(scenario, uds_sock)
+        info = fs.info(shard_path)
+        file_size = int(info["size"])
+        offsets = generate_random_offsets(
+            file_size, read_size, num_reads, seed_offset=worker_idx
+        )
+        f = fs.open(shard_path, "rb")
+    except BaseException:
+        try:
+            barrier.abort()
+        except Exception:
+            pass
+        if f is not None:
+            f.close()
+        raise
+
+    try:
+        barrier.wait()
+        t_start = time.perf_counter()
+        total_bytes = 0
+        lats_ms: list[float] = []
+        for off in offsets:
+            t0 = time.perf_counter()
+            f.seek(off)
+            chunk = f.read(read_size)
+            lats_ms.append((time.perf_counter() - t0) * 1000.0)
+            if len(chunk) != read_size:
+                raise RuntimeError(
+                    f"Short random read on {shard_path}@{off}: got {len(chunk)}, expected {read_size}"
+                )
+            total_bytes += len(chunk)
+        elapsed = time.perf_counter() - t_start
+        return total_bytes, elapsed, lats_ms
+    finally:
+        f.close()
+
+
+def _mp_rand_pool_task(
+    args: tuple[str, str, str, int, int, int]
+) -> tuple[int, float, list[float]]:
+    scenario, shard_path, uds_sock, read_size, num_reads, worker_idx = args
+    return _rand_worker_fn(
+        scenario, shard_path, uds_sock, read_size, num_reads, worker_idx, _MP_BARRIER
+    )
+
+
+def run_part2_random_read_concurrent(
+    scenario: str,
+    base_path: str,
+    uds_sock: str,
+    concurrency_spec: str,
+    read_size: int = 1024 * 1024,
+    num_reads: int = 200,
+    sidecar_pid: int | None = None,
+) -> dict[str, Any]:
+    if concurrency_spec == "1":
+        num_workers = 1
+        mode = "thread"
+    elif concurrency_spec.endswith("T"):
+        num_workers = int(concurrency_spec[:-1])
+        mode = "thread"
+    elif concurrency_spec.endswith("P"):
+        num_workers = int(concurrency_spec[:-1])
+        mode = "process"
+    else:
+        num_workers = int(concurrency_spec)
+        mode = "thread"
+
+    shards = [shard_path_for_worker(base_path, i, num_workers) for i in range(num_workers)]
+
+    if mode == "thread":
+        # Warm up process-wide singleton backend once before spawning worker threads
+        # to avoid cold-start pool initialization races (e.g. FS_CACHE in gcs_rust_fs_py).
+        make_fs(scenario, uds_sock).info(shards[0])
+        barrier = threading.Barrier(num_workers + 1)
+        with ThreadPoolExecutor(max_workers=num_workers) as ex:
+            futs = [
+                ex.submit(
+                    _rand_worker_fn,
+                    scenario,
+                    shards[i],
+                    uds_sock,
+                    read_size,
+                    num_reads,
+                    i,
+                    barrier,
+                )
+                for i in range(num_workers)
+            ]
+            try:
+                barrier.wait()
+            except threading.BrokenBarrierError:
+                for fut in futs:
+                    fut.result()
+                raise
+            sampler = ProcessResourceSampler(
+                client_pids=[os.getpid()], sidecar_pid=sidecar_pid, interval_s=0.05
+            ).start()
+            results = [fut.result() for fut in futs]
+            resources = sampler.stop()
+    else:
+        ctx = mp.get_context("spawn")
+        barrier = ctx.Barrier(num_workers + 1)
+        tasks = [
+            (scenario, shards[i], uds_sock, read_size, num_reads, i)
+            for i in range(num_workers)
+        ]
+        with ctx.Pool(
+            processes=num_workers, initializer=_init_mp_pool, initargs=(barrier,)
+        ) as pool:
+            worker_pids = [
+                p.pid for p in getattr(pool, "_pool", []) if getattr(p, "pid", None) is not None
+            ]
+            async_res = pool.map_async(_mp_rand_pool_task, tasks)
+            try:
+                barrier.wait()
+            except threading.BrokenBarrierError:
+                async_res.get()
+                raise
+            sampler = ProcessResourceSampler(
+                client_pids=[os.getpid()] + worker_pids,
+                sidecar_pid=sidecar_pid,
+                interval_s=0.05,
+            ).start()
+            results = async_res.get()
+            resources = sampler.stop()
+
+    total_bytes = sum(r[0] for r in results)
+    wall_s = max(r[1] for r in results)
+    all_lats: list[float] = []
+    for r in results:
+        all_lats.extend(r[2])
+    all_lats.sort()
+
+    total_reads = len(all_lats)
+    mean_ms = sum(all_lats) / total_reads if total_reads else 0.0
+    mb_s = (total_bytes / 1e6) / wall_s if wall_s > 0 else 0.0
+    mib_s = (total_bytes / (1024.0 * 1024.0)) / wall_s if wall_s > 0 else 0.0
+    iops = total_reads / wall_s if wall_s > 0 else 0.0
+
+    res = {
+        "concurrency": concurrency_spec,
+        "workers": num_workers,
+        "mode": mode,
+        "reads_per_worker": num_reads,
+        "total_reads": total_reads,
+        "read_size_bytes": read_size,
+        "total_bytes": total_bytes,
+        "wall_s": round(wall_s, 3),
+        "mean_ms": round(mean_ms, 2),
+        "p50_ms": round(percentile(all_lats, 50.0), 2),
+        "p90_ms": round(percentile(all_lats, 90.0), 2),
+        "p99_ms": round(percentile(all_lats, 99.0), 2),
+        "iops": round(iops, 2),
+        "mb_s": round(mb_s, 2),
+        "mib_s": round(mib_s, 2),
+        "resources": resources,
+    }
+    print(
+        f"    Part 2 [1 MiB RandRead {concurrency_spec} x{num_reads}] ({scenario}): "
+        f"{total_reads} reads in {res['wall_s']}s -> IOPS={res['iops']}, "
+        f"{res['mb_s']} MB/s ({res['mib_s']} MiB/s), "
+        f"p50={res['p50_ms']}ms, p90={res['p90_ms']}ms, p99={res['p99_ms']}ms | "
+        f"CPU={resources['avg_cpu_pct']}% ({resources['avg_cpu_cores']}c "
+        f"[{resources['client_cpu_cores']}+{resources['sidecar_cpu_cores']}]), "
+        f"RSS={resources['avg_rss_mib']}/{resources['peak_rss_mib']} MiB "
+        f"[{resources['client_peak_rss_mib']}+{resources['sidecar_peak_rss_mib']}]",
         flush=True,
     )
     return res
@@ -693,6 +878,17 @@ def main() -> None:
         help="Comma-separated concurrency specs for Part 3",
     )
     parser.add_argument(
+        "--rand-concurrencies",
+        default="1",
+        help="Comma-separated concurrency specs for Part 2 random reads (e.g., 1,48T,48P)",
+    )
+    parser.add_argument(
+        "--rand-reads",
+        type=int,
+        default=50,
+        help="Number of 1 MiB random reads per worker for Part 2",
+    )
+    parser.add_argument(
         "--json-out",
         default="benchmarks/results_four_stacks_20gb.json",
         help="Path to write JSON results",
@@ -707,6 +903,9 @@ def main() -> None:
     scenarios = [s.strip() for s in args.scenarios.split(",") if s.strip()]
     parts = {int(p.strip()) for p in args.parts.split(",") if p.strip()}
     concurrencies = [c.strip() for c in args.concurrencies.split(",") if c.strip()]
+    rand_concurrencies = [
+        c.strip() for c in args.rand_concurrencies.split(",") if c.strip()
+    ]
 
     needs_sidecar = any(s in ("s3_uds_grpc_aio", "s4_pyo3_remotefs") for s in scenarios)
     sidecar = SidecarManager(args.uds_sock, http_pool_size=48)
@@ -749,17 +948,40 @@ def main() -> None:
             sidecar.start(readahead=True)
 
         if 2 in parts:
-            print("\n=== PART 2: Single-Worker 1 MiB Random Read (50 reads) ===", flush=True)
+            print(
+                f"\n=== PART 2: 1 MiB Random Read (concurrencies={rand_concurrencies}, {args.rand_reads} reads/worker) ===",
+                flush=True,
+            )
             for sc in scenarios:
-                r2 = run_part2_random_read(
-                    sc, args.path, args.uds_sock, sidecar_pid=_sidecar_pid_for(sc)
-                )
                 sc_dict = all_results.setdefault(sc, {})
-                if args.resource_only and "part2_random_read" in sc_dict:
-                    sc_dict["part2_random_read"]["resources"] = r2["resources"]
-                else:
-                    sc_dict["part2_random_read"] = r2
-                _save()
+                for conc in rand_concurrencies:
+                    if conc == "1" and args.rand_reads == 50:
+                        r2 = run_part2_random_read(
+                            sc,
+                            args.path,
+                            args.uds_sock,
+                            num_reads=args.rand_reads,
+                            sidecar_pid=_sidecar_pid_for(sc),
+                        )
+                        if args.resource_only and "part2_random_read" in sc_dict:
+                            sc_dict["part2_random_read"]["resources"] = r2["resources"]
+                        else:
+                            sc_dict["part2_random_read"] = r2
+                    else:
+                        r2c = run_part2_random_read_concurrent(
+                            sc,
+                            args.path,
+                            args.uds_sock,
+                            conc,
+                            num_reads=args.rand_reads,
+                            sidecar_pid=_sidecar_pid_for(sc),
+                        )
+                        sc_p2c = sc_dict.setdefault("part2_random_read_concurrent", {})
+                        if args.resource_only and conc in sc_p2c:
+                            sc_p2c[conc]["resources"] = r2c["resources"]
+                        else:
+                            sc_p2c[conc] = r2c
+                    _save()
 
         if 3 in parts:
             print(

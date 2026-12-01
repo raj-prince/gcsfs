@@ -117,6 +117,37 @@
           "peak_rss_mib": 303.3
         }
       }
+    },
+    "part2_random_read_concurrent": {
+      "48T": {
+        "concurrency": "48T",
+        "workers": 48,
+        "mode": "thread",
+        "reads_per_worker": 200,
+        "total_reads": 9600,
+        "read_size_bytes": 1048576,
+        "total_bytes": 10066329600,
+        "wall_s": 6.954,
+        "mean_ms": 32.6,
+        "p50_ms": 31.27,
+        "p90_ms": 41.07,
+        "p99_ms": 58.33,
+        "iops": 1380.46,
+        "mb_s": 1447.52,
+        "mib_s": 1380.46,
+        "resources": {
+          "avg_cpu_pct": 315.8,
+          "avg_cpu_cores": 3.16,
+          "client_cpu_cores": 3.16,
+          "sidecar_cpu_cores": 0.0,
+          "avg_rss_mib": 132.7,
+          "peak_rss_mib": 176.4,
+          "client_avg_rss_mib": 132.7,
+          "client_peak_rss_mib": 176.4,
+          "sidecar_avg_rss_mib": 0.0,
+          "sidecar_peak_rss_mib": 0.0
+        }
+      }
     }
   },
   "s1_python": {
@@ -334,6 +365,66 @@
           "peak_rss_mib": 15591.5,
           "client_avg_rss_mib": 14401.0,
           "client_peak_rss_mib": 15591.5,
+          "sidecar_avg_rss_mib": 0.0,
+          "sidecar_peak_rss_mib": 0.0
+        }
+      }
+    },
+    "part2_random_read_concurrent": {
+      "48T": {
+        "concurrency": "48T",
+        "workers": 48,
+        "mode": "thread",
+        "reads_per_worker": 200,
+        "total_reads": 9600,
+        "read_size_bytes": 1048576,
+        "total_bytes": 10066329600,
+        "wall_s": 14.827,
+        "mean_ms": 69.81,
+        "p50_ms": 62.0,
+        "p90_ms": 103.22,
+        "p99_ms": 205.19,
+        "iops": 647.47,
+        "mb_s": 678.92,
+        "mib_s": 647.47,
+        "resources": {
+          "avg_cpu_pct": 93.2,
+          "avg_cpu_cores": 0.93,
+          "client_cpu_cores": 0.93,
+          "sidecar_cpu_cores": 0.0,
+          "avg_rss_mib": 226.8,
+          "peak_rss_mib": 246.8,
+          "client_avg_rss_mib": 226.8,
+          "client_peak_rss_mib": 246.8,
+          "sidecar_avg_rss_mib": 0.0,
+          "sidecar_peak_rss_mib": 0.0
+        }
+      },
+      "48P": {
+        "concurrency": "48P",
+        "workers": 48,
+        "mode": "process",
+        "reads_per_worker": 200,
+        "total_reads": 9600,
+        "read_size_bytes": 1048576,
+        "total_bytes": 10066329600,
+        "wall_s": 7.304,
+        "mean_ms": 31.97,
+        "p50_ms": 30.06,
+        "p90_ms": 41.17,
+        "p99_ms": 62.63,
+        "iops": 1314.33,
+        "mb_s": 1378.17,
+        "mib_s": 1314.33,
+        "resources": {
+          "avg_cpu_pct": 400.4,
+          "avg_cpu_cores": 4.0,
+          "client_cpu_cores": 4.0,
+          "sidecar_cpu_cores": 0.0,
+          "avg_rss_mib": 5189.1,
+          "peak_rss_mib": 5200.6,
+          "client_avg_rss_mib": 5189.1,
+          "client_peak_rss_mib": 5200.6,
           "sidecar_avg_rss_mib": 0.0,
           "sidecar_peak_rss_mib": 0.0
         }
@@ -559,6 +650,66 @@
           "sidecar_peak_rss_mib": 0.0
         }
       }
+    },
+    "part2_random_read_concurrent": {
+      "48T": {
+        "concurrency": "48T",
+        "workers": 48,
+        "mode": "thread",
+        "reads_per_worker": 200,
+        "total_reads": 9600,
+        "read_size_bytes": 1048576,
+        "total_bytes": 10066329600,
+        "wall_s": 7.079,
+        "mean_ms": 34.18,
+        "p50_ms": 32.18,
+        "p90_ms": 43.86,
+        "p99_ms": 70.04,
+        "iops": 1356.13,
+        "mb_s": 1422.01,
+        "mib_s": 1356.13,
+        "resources": {
+          "avg_cpu_pct": 361.7,
+          "avg_cpu_cores": 3.62,
+          "client_cpu_cores": 3.62,
+          "sidecar_cpu_cores": 0.0,
+          "avg_rss_mib": 376.8,
+          "peak_rss_mib": 446.6,
+          "client_avg_rss_mib": 376.8,
+          "client_peak_rss_mib": 446.6,
+          "sidecar_avg_rss_mib": 0.0,
+          "sidecar_peak_rss_mib": 0.0
+        }
+      },
+      "48P": {
+        "concurrency": "48P",
+        "workers": 48,
+        "mode": "process",
+        "reads_per_worker": 200,
+        "total_reads": 9600,
+        "read_size_bytes": 1048576,
+        "total_bytes": 10066329600,
+        "wall_s": 7.461,
+        "mean_ms": 32.55,
+        "p50_ms": 30.53,
+        "p90_ms": 41.96,
+        "p99_ms": 65.57,
+        "iops": 1286.65,
+        "mb_s": 1349.15,
+        "mib_s": 1286.65,
+        "resources": {
+          "avg_cpu_pct": 363.9,
+          "avg_cpu_cores": 3.64,
+          "client_cpu_cores": 3.64,
+          "sidecar_cpu_cores": 0.0,
+          "avg_rss_mib": 5956.0,
+          "peak_rss_mib": 6004.3,
+          "client_avg_rss_mib": 5956.0,
+          "client_peak_rss_mib": 6004.3,
+          "sidecar_avg_rss_mib": 0.0,
+          "sidecar_peak_rss_mib": 0.0
+        }
+      }
     }
   },
   "s3_uds_grpc_aio": {
@@ -780,6 +931,66 @@
           "sidecar_peak_rss_mib": 57952.5
         }
       }
+    },
+    "part2_random_read_concurrent": {
+      "48T": {
+        "concurrency": "48T",
+        "workers": 48,
+        "mode": "thread",
+        "reads_per_worker": 200,
+        "total_reads": 9600,
+        "read_size_bytes": 1048576,
+        "total_bytes": 10066329600,
+        "wall_s": 10.224,
+        "mean_ms": 49.61,
+        "p50_ms": 46.07,
+        "p90_ms": 67.68,
+        "p99_ms": 100.6,
+        "iops": 939.0,
+        "mb_s": 984.61,
+        "mib_s": 939.0,
+        "resources": {
+          "avg_cpu_pct": 464.0,
+          "avg_cpu_cores": 4.64,
+          "client_cpu_cores": 1.85,
+          "sidecar_cpu_cores": 2.79,
+          "avg_rss_mib": 388.3,
+          "peak_rss_mib": 453.1,
+          "client_avg_rss_mib": 260.7,
+          "client_peak_rss_mib": 330.1,
+          "sidecar_avg_rss_mib": 127.6,
+          "sidecar_peak_rss_mib": 150.7
+        }
+      },
+      "48P": {
+        "concurrency": "48P",
+        "workers": 48,
+        "mode": "process",
+        "reads_per_worker": 200,
+        "total_reads": 9600,
+        "read_size_bytes": 1048576,
+        "total_bytes": 10066329600,
+        "wall_s": 7.263,
+        "mean_ms": 34.52,
+        "p50_ms": 33.14,
+        "p90_ms": 42.91,
+        "p99_ms": 60.23,
+        "iops": 1321.77,
+        "mb_s": 1385.98,
+        "mib_s": 1321.77,
+        "resources": {
+          "avg_cpu_pct": 802.1,
+          "avg_cpu_cores": 8.02,
+          "client_cpu_cores": 3.69,
+          "sidecar_cpu_cores": 4.34,
+          "avg_rss_mib": 6641.9,
+          "peak_rss_mib": 7057.6,
+          "client_avg_rss_mib": 6520.8,
+          "client_peak_rss_mib": 6932.6,
+          "sidecar_avg_rss_mib": 121.1,
+          "sidecar_peak_rss_mib": 134.4
+        }
+      }
     }
   },
   "s4_pyo3_remotefs": {
@@ -999,6 +1210,66 @@
           "client_peak_rss_mib": 8574.7,
           "sidecar_avg_rss_mib": 39216.0,
           "sidecar_peak_rss_mib": 53306.5
+        }
+      }
+    },
+    "part2_random_read_concurrent": {
+      "48T": {
+        "concurrency": "48T",
+        "workers": 48,
+        "mode": "thread",
+        "reads_per_worker": 200,
+        "total_reads": 9600,
+        "read_size_bytes": 1048576,
+        "total_bytes": 10066329600,
+        "wall_s": 7.097,
+        "mean_ms": 34.23,
+        "p50_ms": 32.34,
+        "p90_ms": 43.57,
+        "p99_ms": 66.48,
+        "iops": 1352.76,
+        "mb_s": 1418.47,
+        "mib_s": 1352.76,
+        "resources": {
+          "avg_cpu_pct": 471.4,
+          "avg_cpu_cores": 4.71,
+          "client_cpu_cores": 1.02,
+          "sidecar_cpu_cores": 3.69,
+          "avg_rss_mib": 426.1,
+          "peak_rss_mib": 465.4,
+          "client_avg_rss_mib": 306.9,
+          "client_peak_rss_mib": 326.1,
+          "sidecar_avg_rss_mib": 119.2,
+          "sidecar_peak_rss_mib": 139.2
+        }
+      },
+      "48P": {
+        "concurrency": "48P",
+        "workers": 48,
+        "mode": "process",
+        "reads_per_worker": 200,
+        "total_reads": 9600,
+        "read_size_bytes": 1048576,
+        "total_bytes": 10066329600,
+        "wall_s": 6.925,
+        "mean_ms": 33.49,
+        "p50_ms": 31.84,
+        "p90_ms": 42.25,
+        "p99_ms": 63.01,
+        "iops": 1386.36,
+        "mb_s": 1453.71,
+        "mib_s": 1386.36,
+        "resources": {
+          "avg_cpu_pct": 519.4,
+          "avg_cpu_cores": 5.19,
+          "client_cpu_cores": 1.2,
+          "sidecar_cpu_cores": 3.99,
+          "avg_rss_mib": 5829.4,
+          "peak_rss_mib": 5918.6,
+          "client_avg_rss_mib": 5693.6,
+          "client_peak_rss_mib": 5764.9,
+          "sidecar_avg_rss_mib": 135.8,
+          "sidecar_peak_rss_mib": 159.2
         }
       }
     }

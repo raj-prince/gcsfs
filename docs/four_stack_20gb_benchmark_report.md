@@ -1,7 +1,7 @@
 # Unified Four-Stack `20 GiB` GCS Benchmark Summary & Architectural Report (`US-WEST4`, `Transport::Http`)
 
 * **Author**: Antigravity & Prince Kumar (`@princer`)
-* **Date**: 2026-11-11
+* **Date**: 2026-11-11 *(updated 2026-12-01 with `48T`/`48P` `1 MiB` random-read benchmarks)*
 * **Target Bucket & Object**: `gs://princer-flat/bench/bench_20GB.bin` (`20.00 GiB` / `21,474,836,480` bytes) and `bench_20GB_00.bin` .. `bench_20GB_47.bin` (`48 × 20 GiB = 960 GiB`) in `US-WEST4`
 * **Reference Documents**:
   * Design & Benchmark Plan: [`docs/designs/four_stack_20gb_benchmark_plan.md`](file:///home/princer_google_com/c1dev/gcsfs/docs/designs/four_stack_20gb_benchmark_plan.md)
@@ -25,6 +25,8 @@
 | **`fsspecIO` Event Loop (`fs._loop`)** | N/A (Pure Rust) | Active (`1` loop thread/proc) | **Eliminated (`None`)** | **Eliminated (`None`)** | **Eliminated (`None`)** |
 | **Part 1: Uncached `info()` `p50` (`30` iters)** | `28.38 ms` (`0.01c`, `45 MiB`) | **`22.24 ms`** (`0.08c`, `104 MiB`) | `25.95 ms` (`0.01c`, `138 MiB`) | `25.71 ms` (`0.08c`, `179 MiB` [`140+40`]) | `26.64 ms` (`0.04c`, `180 MiB` [`140+40`]) |
 | **Part 2: `1 MiB` Random Read (`1T`, `50` reads)** | `39.15 ms` `p50` (`25.03 MB/s`, `0.21c`, `116 MiB`) | `39.11 ms` `p50` (`26.95 MB/s`, `0.06c`, `144 MiB`) | `44.43 ms` `p50` (`22.80 MB/s`, `0.09c`, `161 MiB`) | `48.64 ms` `p50` (`21.42 MB/s`, `0.15c`, `237 MiB` [`181+56`]) | **`41.12 ms` `p50` (`25.27 MB/s`, `0.09c`, `243 MiB` [`184+59`])** |
+| **Part 2: `1 MiB` Random Read — `48T` (`9,600` reads)** | **`1,380.5 IOPS`** (`1,447.5 MB/s`, `31.3 ms` `p50`)<br/>CPU: `3.16c` \| Peak RSS: `176 MiB` | `647.5 IOPS` (`678.9 MB/s`, `62.0 ms` `p50`)<br/>CPU: `0.93c` \| Peak RSS: `247 MiB` | **`1,356.1 IOPS`** (`1,422.0 MB/s`, **2.09x**, `32.2 ms` `p50`)<br/>CPU: `3.62c` \| Peak RSS: **`447 MiB`** | `939.0 IOPS` (`984.6 MB/s`, `1.45x`, `46.1 ms` `p50`)<br/>CPU: `4.64c` [`1.85+2.79`]<br/>Peak RSS: `453 MiB` [`330+151`] | **`1,352.8 IOPS`** (`1,418.5 MB/s`, **2.09x**, `32.3 ms` `p50`)<br/>CPU: `4.71c` [`1.02+3.69`]<br/>Peak RSS: `465 MiB` [`326+139`] |
+| **Part 2: `1 MiB` Random Read — `48P` (`9,600` reads)** | *(`1,380.5 IOPS` @ `48T`)*<br/>*CPU: `3.16c` \| Peak RSS: `176 MiB`* | `1,314.3 IOPS` (`1,378.2 MB/s`, `30.1 ms` `p50`)<br/>CPU: `4.00c` \| Peak RSS: `5.08 GiB` | `1,286.7 IOPS` (`1,349.2 MB/s`, `0.98x`, `30.5 ms` `p50`)<br/>CPU: **`3.64c`** \| Peak RSS: `5.86 GiB` | `1,321.8 IOPS` (`1,386.0 MB/s`, `1.01x`, `33.1 ms` `p50`)<br/>CPU: `8.02c` [`3.69+4.34`]<br/>Peak RSS: `6.89 GiB` [`6.77+0.13`] | **`1,386.4 IOPS`** (`1,453.7 MB/s`, `1.05x`, `31.8 ms` `p50`)<br/>CPU: `5.19c` [`1.20+3.99`]<br/>Peak RSS: `5.78 GiB` [`5.63+0.16`] |
 | **Part 3: `20 GiB` Seq Read — `1` Worker (`20 GiB`)** | **`4,106.42 MB/s`** (`5.23 s`)<br/>CPU: `6.30c` \| Peak RSS: `1.32 GiB` | `774.43 MB/s` (`27.73 s`)<br/>CPU: `0.96c` \| Peak RSS: `0.42 GiB` | **`3,425.15 MB/s`** (`6.27 s`, **4.42x**)<br/>CPU: `6.42c` \| Peak RSS: `1.36 GiB` | `959.21 MB/s` (`22.39 s`, **1.24x**)<br/>CPU: `4.16c` [`1.64+2.51`]<br/>Peak RSS: `2.17 GiB` [`0.41+1.79`] | **`2,791.67 MB/s`** (`7.69 s`, **3.60x**)<br/>CPU: `6.23c` [`0.98+5.24`]<br/>Peak RSS: `1.88 GiB` [`0.18+1.70`] |
 | **Part 3: `20 GiB` Seq Read — `24T` (`24` Threads, `480 GiB`)** | **`15,604.48 MB/s`** (`33.03 s`)<br/>CPU: `27.51c` \| Peak RSS: `5.13 GiB` | `655.74 MB/s` (`74.5 GiB` @ `122 s`†)<br/>CPU: **`1.01c`** \| Peak RSS: `2.63 GiB` | **`5,745.57 MB/s`** (`89.70 s`, **8.76x**)<br/>CPU: `8.03c` \| Peak RSS: `16.10 GiB` | `1,322.75 MB/s` (`148.1 GiB` @ `120 s`†)<br/>CPU: `18.24c` [`2.01+16.23`]<br/>Peak RSS: `27.15 GiB` [`2.56+24.71`] | **`5,573.73 MB/s`** (`92.47 s`, **8.50x**)<br/>CPU: `24.33c` [`4.74+19.59`]<br/>Peak RSS: `33.72 GiB` [`1.99+31.76`] |
 | **Part 3: `20 GiB` Seq Read — `24P` (`24` Procs, `480 GiB`)** | *(`15,604.48 MB/s` @ `24T`)*<br/>*CPU: `27.51c` \| Peak RSS: `5.13 GiB`* | `11,883.23 MB/s` (`43.37 s`)<br/>CPU: `22.55c` \| Peak RSS: `8.33 GiB` | **`17,107.49 MB/s`** (`30.13 s`, **1.44x**)<br/>CPU: `42.09c` \| Peak RSS: **`7.07 GiB`** | `10,167.10 MB/s` (`50.69 s`, `0.86x`)<br/>CPU: `91.44c` [`37.46+53.98`]<br/>Peak RSS: `43.12 GiB` [`9.44+33.77`] | **`18,598.15 MB/s`** (`27.71 s`, **1.57x**)<br/>CPU: `106.81c` [`25.62+81.19`]<br/>Peak RSS: `35.93 GiB` [**`4.49` client**`+31.50`] |
@@ -43,10 +45,10 @@
 
 | Component | Specification |
 | :--- | :--- |
-| **Compute Instance** | GCE `c4-standard-192` (`192` vCPUs, 2 sockets × Intel Xeon Platinum 8581C @ 2.30 GHz, 4 NUMA nodes) |
+| **Compute Instance** | GCE `c4-standard-192` instance `princer-us-west4a` in project `gcs-aiml-clients-testing-101` (`192` vCPUs, 2 sockets × Intel Xeon Platinum 8581C @ 2.30 GHz, 4 NUMA nodes) |
 | **System Memory** | `708 GiB` RAM |
 | **OS & Kernel** | Linux `7.0.0-1008-gcp` (`x86_64`) |
-| **Runtimes & Compilers** | Python `3.14.4`, `rustc 1.97.1` (`--release`), `gcs-rust-fs` `v0.1.1` ([`/home/princer_google_com/dev/gcs-rust-fs`](file:///home/princer_google_com/dev/gcs-rust-fs)) |
+| **Runtimes & Compilers** | Python `3.14.4`, `rustc 1.97.1` (`--release`), `gcs-rust-fs` `v0.1.1` ([`/home/princer_google_com/dev/gcs-rust-fs`](file:///home/princer_google_com/dev/gcs-rust-fs)); Native Rust `48T` random read ran on the `v0.1.3` checkout (unchanged `CachedFs`/`ReadaheadFile` read path) |
 | **Compute Zone & Bucket** | `us-west4-a` → `gs://princer-flat/bench/` (Regional bucket in `US-WEST4`, co-located with compute VM) |
 | **Target Objects** | `bench_20GB.bin` (`20.00 GiB`) and `bench_20GB_00.bin` .. `bench_20GB_47.bin` (`48 × 20 GiB = 960 GiB`) |
 | **Data Transport & Caching** | `Transport::Http` (HTTP/JSON), metadata `DirCache` disabled (`cache_timeout=0`), Mode 1 drop-behind readahead (`cache: None`, `ReadPattern::Auto`) |
@@ -102,7 +104,9 @@ All client-side and sidecar metadata caches are disabled (`cache_timeout=0`; `gc
 
 ---
 
-### 3.2 Part 2: Single-Worker `1 MiB` Random Read (`1T`, `50` Reads)
+### 3.2 Part 2: `1 MiB` Random Read (`1T`, `48T`, and `48P`)
+
+#### 3.2.1 Single-Worker (`1T`, `50` Reads)
 
 50 deterministic `SplitMix64` non-overlapping `4 MiB`-aligned offsets across the `20 GiB` object (`50 MiB` total data read via `open("rb")` + `seek(offset)` + `read(1 MiB)`).
 
@@ -113,6 +117,22 @@ All client-side and sidecar metadata caches are disabled (`cache_timeout=0`; `gc
 | **Scenario 2 (`s2_pyo3_direct`): Direct PyO3 `CachedFs<GcsFs>`** | `1T` | `2.300` | `44.43` | `56.46` | `81.46` | `21.74` | `22.80 MB/s` (`21.74 MiB/s`) | `8.5%` (`0.09c`) | `154.0 / 160.6` | `160.6` / `0.0` |
 | **Scenario 3 (`s3_uds_grpc_aio`): Python `grpc.aio` → UDS Sidecar** | `1T` | `2.448` | `48.64` | `58.25` | `68.53` | `20.43` | `21.42 MB/s` (`20.43 MiB/s`) | `15.1%` (`0.15c` [`0.08+0.07`]) | `221.5 / 236.9` | `180.6` / `56.3` |
 | **Scenario 4 (`s4_pyo3_remotefs`): PyO3 `RemoteFs` → UDS Sidecar** | `1T` | `2.075` | **`41.12`** | **`49.19`** | **`54.73`** | **`24.10`** | **`25.27 MB/s` (`24.10 MiB/s`)** | `8.6%` (`0.09c` [`0.03+0.05`]) | `242.0 / 243.1` | `184.0` / `59.0` |
+
+#### 3.2.2 Concurrent Multi-Thread & Multi-Process (`48T` & `48P`, `200` Reads/Worker = `9,600` Reads / `9.38 GiB`)
+
+Each of the 48 workers opens its own distinct `20 GiB` shard (`bench_20GB_00.bin` .. `bench_20GB_47.bin`) and executes `200` deterministic `SplitMix64` `4 MiB`-aligned `1 MiB` random reads (`seek` + `read(1 MiB)`) after a post-`open()` readiness barrier in isolated per-run processes on `princer-us-west4a`.
+
+| Concurrency | Stack / Scenario | Wall Time (`s`) | `p50` / `p90` / `p99` (`ms`) | Total IOPS | Throughput (`MB/s` / `MiB/s`) | Speedup vs. `s1_python` | Total Avg CPU (`%` / `cores`) | Client / Sidecar CPU (`cores`) | Total RSS (`Avg / Peak MiB`) | Client / Sidecar Peak RSS (`MiB`) |
+| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`48T`** | **Stack 1: Native Rust (`48T`, `io_size=16 MiB`)** | `6.954` | `31.27` / `41.07` / `58.33` | **`1,380.46`** | **`1,447.52` (`1,380.46`)** | `2.13x` | `315.8%` (`3.16c`) | `3.16` / `0.00` | **`132.7 / 176.4`** | **`176.4`** / `0.0` |
+| **`48T`** | **Scenario 1 (`s1_python`)** | `14.827` | `62.00` / `103.22` / `205.19` | `647.47` | `678.92` (`647.47`) | `1.00x` | `93.2%` (`0.93c`) | `0.93` / `0.00` | `226.8 / 246.8` | `246.8` / `0.0` |
+| **`48T`** | **Scenario 2 (`s2_pyo3_direct`)** | **`7.079`** | **`32.18` / `43.86` / `70.04`** | **`1,356.13`** | **`1,422.01` (`1,356.13`)** | **`2.09x`** | `361.7%` (`3.62c`) | `3.62` / `0.00` | `376.8 / 446.6` | **`446.6`** / `0.0` |
+| **`48T`** | **Scenario 3 (`s3_uds_grpc_aio`, 1 shared sidecar)** | `10.224` | `46.07` / `67.68` / `100.60` | `939.00` | `984.61` (`939.00`) | `1.45x` | `464.0%` (`4.64c`) | `1.85` / `2.79` | `388.3 / 453.1` | `330.1` / `150.7` |
+| **`48T`** | **Scenario 4 (`s4_pyo3_remotefs`, 1 shared sidecar)** | `7.097` | `32.34` / `43.57` / `66.48` | `1,352.76` | `1,418.47` (`1,352.76`) | `2.09x` | `471.4%` (`4.71c`) | `1.02` / `3.69` | `426.1 / 465.4` | `326.1` / `139.2` |
+| **`48P`** | **Scenario 1 (`s1_python`)** | `7.304` | `30.06` / `41.17` / `62.63` | `1,314.33` | `1,378.17` (`1,314.33`) | `1.00x` | `400.4%` (`4.00c`) | `4.00` / `0.00` | `5,189.1 / 5,200.6` | `5,200.6` / `0.0` |
+| **`48P`** | **Scenario 2 (`s2_pyo3_direct`)** | `7.461` | `30.53` / `41.96` / `65.57` | `1,286.65` | `1,349.15` (`1,286.65`) | `0.98x` | **`363.9%` (`3.64c`)** | `3.64` / `0.00` | `5,956.0 / 6,004.3` | `6,004.3` / `0.0` |
+| **`48P`** | **Scenario 3 (`s3_uds_grpc_aio`, 1 shared sidecar)** | `7.263` | `33.14` / `42.91` / `60.23` | `1,321.77` | `1,385.98` (`1,321.77`) | `1.01x` | `802.1%` (`8.02c`) | `3.69` / `4.34` | `6,641.9 / 7,057.6` | `6,932.6` / `134.4` |
+| **`48P`** | **Scenario 4 (`s4_pyo3_remotefs`, 1 shared sidecar)** | **`6.925`** | `31.84` / `42.25` / `63.01` | **`1,386.36`** | **`1,453.71` (`1,386.36`)** | `1.05x` | `519.4%` (`5.19c`) | `1.20` / `3.99` | `5,829.4 / 5,918.6` | `5,764.9` / `159.2` |
 
 ---
 
@@ -197,6 +217,14 @@ Both Scenario 3 and Scenario 4 communicate with the **exact same single `gcsfs-s
    * Because readahead buffering and GCS HTTP connection pooling are offloaded to the single shared `gcsfs-sidecar` daemon, each `s4_pyo3_remotefs` Python worker process consumes only **`~179–187 MiB` peak RSS** (`4.49 GiB` total across 24 processes in `24P`; `8.57 GiB` total across 48 processes in `48P`) and **`1.00 CPU core/worker`** (`48.10 cores` across 48 processes).
    * In the sidecar daemon, default per-handle readahead (`max_readahead = 384 MiB`) across 24–48 concurrent streams accounts for the sidecar's `31–53 GiB` RSS; passing `GCS_RUST_FS_RA_MAX_READAHEAD_MB=64` to `gcsfs-sidecar` bounds sidecar RSS to `< 8–12 GiB` just like `s2_pyo3_direct`.
 
+### 4.5 Concurrent `1 MiB` Random Reads (`48T` vs. `48P`)
+* **At `48P`, all five stacks converge on the GCS network RTT ceiling (`~1,287–1,386 IOPS`, `p50 = 30.1–33.1 ms`)**: With synchronous queue-depth-1 `seek() + read(1 MiB)` per worker (`48` total in-flight HTTP range GETs), each `s1_python` process only drives `~27 IOPS` (`~29 MB/s`, `0.08` cores/process), so `fsspecIO` is no longer saturated and `s1_python` (`1,314.3 IOPS`) matches `s2_pyo3_direct` (`1,286.7 IOPS`) within normal ~2% GCS variance (`s2_pyo3_direct` uses 9% less CPU at `3.64c` vs. `4.00c`).
+* **At `48T` (single process), `s2_pyo3_direct` achieves `2.09x` higher IOPS and `2.93x` lower `p99` than `s1_python` at `11.6x` less memory than `48P`**:
+  * `s1_python` `48T` saturates its single `fsspecIO` core (`0.93c`) at `678.9 MB/s` (`647.5 IOPS`), doubling `p50` (`62.0 ms`) and spiking `p99` to `205.2 ms` — hitting the same `~650 MB/s` single-loop ceiling seen in Part 3 sequential `48T`.
+  * `s2_pyo3_direct` `48T` sustains **`1,356.1 IOPS` (`1,422.0 MB/s`, `98.2%` of Native Rust `1,380.5 IOPS`)** inside a single Python process using **`446.6 MiB` peak RSS** (`11.6x` less than `s1_python` `48P`'s `5.08 GiB` and `13.4x` less than `s2_pyo3_direct` `48P`'s `5.86 GiB`) because `1.42 GB/s` stays well below the `~5.6 GB/s` single-process GIL copy wall.
+* **Sidecar overhead at `48P`**: Because 48 Python worker processes already carry `~5.7–6.9 GiB` of base interpreter RSS, `s4_pyo3_remotefs` `48P` (`5.78 GiB`) provides negligible total-memory savings over `s2_pyo3_direct` `48P` (`5.86 GiB`) while adding `+43%` CPU (`5.19c` vs. `3.64c`), and `s3_uds_grpc_aio` `48P` burns `2.2x` CPU (`8.02c`) and uses the highest RSS (`6.89 GiB`).
+* **Cold-start single-flight race in `v0.1.1` `gcs_rust_fs_py`**: In `rust/gcs_rust_fs_py/src/lib.rs`, `get_backend()` releases the `FS_CACHE` mutex before `GcsFs::builder().build().await`. Starting 48 cold threads simultaneously races 48 × 48 `reqwest::Client` pools and exhausts default `ulimit -n = 1024`; the `48T` harness warms up `info()` once before launching worker threads, and productionization should wrap `FS_CACHE` creation in a single-flight async lock / `OnceCell`.
+
 ---
 
 ## 5. Reproducing the Benchmarks
@@ -212,9 +240,18 @@ cargo build --release --manifest-path /home/princer_google_com/dev/gcs-rust-fs/C
 STORAGE_EMULATOR_HOST=https://storage.googleapis.com GCSFS_TEST_BUCKET=princer-flat \
   .venv/bin/pytest gcsfs/tests/test_gcs_rust_fs_poc.py -v
 
-# 4. Run Parts 1, 2, and 4 across all 4 Python scenarios (with CPU & RSS sampling)
+# 4. Run Parts 1, 2 (1T), and 4 across all 4 Python scenarios (with CPU & RSS sampling)
 .venv/bin/python benchmarks/bench_four_stacks_20gb.py \
   --parts 1,2,4 --json-out benchmarks/results_four_stacks_20gb.json
+
+# 4b. Run Part 2 concurrent 1 MiB random reads (48T & 48P, 200 reads/worker) in isolated processes
+for sc in s1_python s2_pyo3_direct s3_uds_grpc_aio s4_pyo3_remotefs; do
+  for conc in 48T 48P; do
+    .venv/bin/python benchmarks/bench_four_stacks_20gb.py \
+      --scenarios "$sc" --parts 2 --rand-concurrencies "$conc" --rand-reads 200 \
+      --json-out benchmarks/results_four_stacks_20gb.json
+  done
+done
 
 # 5. Run Part 3 (1, 24T, 24P, 48T, 48P) per scenario in isolated processes
 for sc in s1_python s2_pyo3_direct s3_uds_grpc_aio s4_pyo3_remotefs; do
